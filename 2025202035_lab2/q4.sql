@@ -2,27 +2,17 @@ DELIMITER $$
 
 CREATE PROCEDURE SendWatchTimeReport()
 BEGIN
-    DECLARE done INT DEFAULT FALSE;
-    DECLARE subId INT;
+    SET @rownum := 0;
 
-    DECLARE cur CURSOR FOR 
-        SELECT SubscriberID FROM Subscribers;
-
-    DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = TRUE;
-
-    OPEN cur;
-    report_loop: LOOP
-        FETCH cur INTO subId;
-        IF done THEN
-            LEAVE report_loop;
-        END IF;
-
-        -- Only call if subscriber has at least one watch record
-        IF EXISTS (SELECT 1 FROM WatchHistory WHERE SubscriberID = subId) THEN
-            CALL GetWatchHistoryBySubscriber(subId);
-        END IF;
-    END LOOP;
-    CLOSE cur;
+    SELECT 
+        (@rownum := @rownum + 1) AS RowNo,
+        s.Title AS ShowTitle,
+        SUM(w.WatchTime) AS TotalWatchTime
+    FROM WatchHistory w
+    JOIN Shows s ON w.ShowID = s.ShowID
+    WHERE w.WatchTime > 0
+    GROUP BY s.Title
+    ORDER BY s.Title;
 END$$
 
 DELIMITER ;
